@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LaunchPad AI — Instant AI Generator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-4">
+  <div class="max-w-2xl mx-auto py-8 space-y-6">
+    <header class="text-center space-y-2">
+      <span class="inline-block text-xs font-semibold uppercase tracking-wider px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+        LaunchPad AI
+      </span>
+      <h1 class="text-3xl sm:text-4xl font-bold text-white">LaunchPad AI</h1>
+      <p class="text-sm text-slate-400">
+        Turn any product, page, or creator idea into headlines, captions, video scripts &amp; WhatsApp links.
+      </p>
+    </header>
+
+    <form id="launchForm" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 shadow-xl">
+      <div>
+        <label class="block text-sm font-medium mb-1">What are you launching? *</label>
+        <textarea id="ideaPrompt" rows="3" required
+          placeholder="e.g. A mini-storefront and promo pack for custom tote bags"
+          class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2.5 text-white focus:outline-none focus:border-cyan-400"></textarea>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">Price or Target Audience</label>
+          <input id="priceOrAudience" type="text" placeholder="e.g. ₦12,000 / Students & creators"
+            class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2.5 text-white focus:outline-none focus:border-cyan-400" />
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-1">Tone / Style</label>
+          <input id="toneStyle" type="text" placeholder="e.g. Energetic, clean, street-smart"
+            class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2.5 text-white focus:outline-none focus:border-cyan-400" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium mb-1">WhatsApp Number (optional, with country code)</label>
+        <input id="whatsappNumber" type="text" placeholder="e.g. 2348012345678"
+          class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2.5 text-white focus:outline-none focus:border-cyan-400" />
+      </div>
+
+      <button id="launchBtn" type="submit"
+        class="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold py-3 rounded-xl transition">
+        Generate with LaunchPad AI
+      </button>
+    </form>
+
+    <div id="errBox" class="hidden bg-red-950/70 border border-red-700 text-red-200 rounded-xl p-4 text-sm"></div>
+
+    <div id="outBox" class="hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-1.5">
+        <h2 class="text-xs uppercase tracking-wider font-semibold text-cyan-400">Headline</h2>
+        <p id="headline" class="text-lg font-bold text-white"></p>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-1.5">
+        <h2 class="text-xs uppercase tracking-wider font-semibold text-cyan-400">Overview</h2>
+        <p id="overview" class="text-sm text-slate-200 leading-relaxed"></p>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-1.5">
+        <h2 class="text-xs uppercase tracking-wider font-semibold text-cyan-400">Social Caption</h2>
+        <p id="socialCaption" class="text-sm text-slate-200 whitespace-pre-line"></p>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-1.5">
+        <h2 class="text-xs uppercase tracking-wider font-semibold text-cyan-400">15-Second Video Script</h2>
+        <p id="videoScript" class="text-sm text-slate-200 whitespace-pre-line"></p>
+      </div>
+
+      <a id="waLink" href="#" target="_blank" rel="noopener noreferrer"
+        class="block text-center w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 rounded-xl transition">
+        Share / Order on WhatsApp
+      </a>
+    </div>
+  </div>
+
+  <script>
+    const launchForm = document.getElementById("launchForm");
+    const launchBtn = document.getElementById("launchBtn");
+    const errBox = document.getElementById("errBox");
+    const outBox = document.getElementById("outBox");
+
+    launchForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errBox.classList.add("hidden");
+      outBox.classList.add("hidden");
+      launchBtn.disabled = true;
+      launchBtn.textContent = "Generating...";
+
+      try {
+        const res = await fetch("/api/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ideaPrompt: document.getElementById("ideaPrompt").value.trim(),
+            priceOrAudience: document.getElementById("priceOrAudience").value.trim(),
+            toneStyle: document.getElementById("toneStyle").value.trim(),
+            whatsappNumber: document.getElementById("whatsappNumber").value.trim()
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Generation failed.");
+
+        document.getElementById("headline").textContent = data.headline || "";
+        document.getElementById("overview").textContent = data.overview || "";
+        document.getElementById("socialCaption").textContent = data.socialCaption || "";
+        document.getElementById("videoScript").textContent = data.videoScript || "";
+        document.getElementById("waLink").href = data.whatsappLink || "#";
+
+        outBox.classList.remove("hidden");
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove("hidden");
+      } finally {
+        launchBtn.disabled = false;
+        launchBtn.textContent = "Generate with LaunchPad AI";
+      }
+    });
+  </script>
+</body>
+</htmviewportwport
